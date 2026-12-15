@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(1200px 800px at 22% 30%, #1d3f3a 0%, #142826 45%, #0c1a18 100%);
+    color: #fff;
+    position: relative;
+  }
+  .glow {
+    position: absolute; width: 560px; height: 560px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,190,188,.14) 0%, rgba(0,190,188,0) 65%);
+    left: -140px; top: -180px;
+  }
+  .content { position: absolute; left: 96px; top: 118px; }
+  .title { font-size: 96px; font-weight: 800; letter-spacing: 4px; line-height: 1.15; }
+  .title .q { color: #00bebc; }
+  .subtitle { margin-top: 26px; font-size: 34px; font-weight: 600; color: #cfe6e4; letter-spacing: 2px; }
+  .badges { position: absolute; right: 96px; top: 150px; display: flex; flex-direction: column; gap: 34px; align-items: flex-end; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 12px;
+    font-size: 30px; font-weight: 700; padding: 16px 34px;
+    border-radius: 44px; border: 2px solid;
+    box-shadow: 0 10px 28px rgba(0,0,0,.35);
+  }
+  .badge .dot { width: 18px; height: 18px; border-radius: 50%; }
+  .badge.red    { color: #ff4d4f; background: #fff1f0; border-color: #ffccc7; }
+  .badge.red .dot    { background: #ff4d4f; }
+  .badge.green  { color: #00b578; background: #e8f7f0; border-color: #b7ebd5; }
+  .badge.green .dot  { background: #00b578; }
+  .badge.yellow { color: #d48806; background: #fff7e6; border-color: #ffe58f; }
+  .badge.yellow .dot { background: #faad14; }
+  .footer {
+    position: absolute; left: 96px; bottom: 64px;
+    font-size: 22px; color: rgba(127,233,232,.75); letter-spacing: 1.5px;
+    display: flex; align-items: center; gap: 18px;
+  }
+  .footer .sep { opacity: .4; }
+  .footer .name { font-weight: 700; color: rgba(127,233,232,.95); }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="content">
+    <div class="title">是外包<span class="q">吗？</span></div>
+    <div class="subtitle">Boss 直聘外包岗位自动打标</div>
+  </div>
+  <div class="badges">
+    <span class="badge red"><span class="dot"></span>是外包</span>
+    <span class="badge green"><span class="dot"></span>不是外包</span>
+    <span class="badge yellow"><span class="dot"></span>不确定</span>
+  </div>
+  <div class="footer">
+    <span class="name">是外包吗？ (OutsourcedorNot)</span>
+    <span class="sep">·</span><span>Chrome MV3</span>
+    <span class="sep">·</span><span>MIT</span>
+    <span class="sep">·</span><span>githubmnume/outsourced-or-not</span>
+  </div>
+</body>
+</html>
