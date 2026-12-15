@@ -24,7 +24,7 @@ function resolveSrc(src) {
     const p = join(dir, src);
     if (existsSync(p)) return p;
   }
-  throw new Error("source not found: " + src);
+  return null;
 }
 
 const map = [
@@ -36,6 +36,10 @@ const map = [
 
 for (const [src, dest] of map) {
   const p = resolveSrc(src);
+  if (!p) {
+    console.warn("跳过 " + src + "（未找到捕获文件）");
+    continue;
+  }
   const j = JSON.parse(readFileSync(p, "utf8"));
   const html = (j.result && j.result.value) || j.value;
   if (!html || typeof html !== "string" || html.length < 1000) {

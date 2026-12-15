@@ -61,10 +61,6 @@ OON.main = (function () {
       });
       count(result);
       OON.inject.tagCard(cardEl, data.anchor, result, key, data.company);
-      if (scenarioId === "chatList") {
-        const w = cardEl.querySelector(".oon-badge-wrap");
-        if (w) w.classList.add("oon-chat-badge");
-      }
       const cardBadge = cardEl.querySelector(".oon-badge");
       if (cardBadge) cardBadge.dataset.jobTitle = data.title || "";
     });

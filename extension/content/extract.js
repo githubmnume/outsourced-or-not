@@ -101,6 +101,7 @@ OON.extract = (function () {
 
   // 沟通页会话项：.name-box 内 SPAN 顺序固定为 [招聘者名, 公司名, 角色]
   // 公司无链接 → 改判主键走归一化公司名；角色含「猎头」→ 黄标信号
+  // 锚点：.title-box 标题行，徽章内联插在角色文字后，跟随文档流
   OON.extractChatCard = function (li) {
     const nb = li.querySelector(".name-box");
     if (!nb) return null;
@@ -114,7 +115,7 @@ OON.extract = (function () {
       company: company,
       companyId: "",
       recruiterText: company + " " + role,
-      anchor: null
+      anchor: li.querySelector(".title-box")
     };
   };
 

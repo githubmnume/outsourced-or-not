@@ -45,8 +45,7 @@ OON.inject = (function () {
       ".oon-pop-item.oon-cur{background:#f0fbfa;color:#22283a;font-weight:600}",
       ".oon-pop-item.oon-cur::after{content:'✓';margin-left:auto;color:#00bebc;font-size:12px}",
       "body.oon-off .oon-badge-wrap{display:none!important}",
-      ".oon-tagged{position:relative}",
-      ".oon-tagged .oon-chat-badge{position:absolute;top:10px;right:44px;margin-left:0;z-index:5}",
+      ".user-list-content .oon-badge-wrap{padding:5px 3px;margin:-5px 0 -5px 6px}",
       "mark.oon-kw{background:#ffe58f;color:inherit;padding:0 1px;border-radius:2px}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(style);
@@ -68,6 +67,15 @@ OON.inject = (function () {
     badge.appendChild(dot);
     badge.appendChild(document.createTextNode(OON.label[result.state]));
     wrap.appendChild(badge);
+    // 点击直接绑在徽章上：在最内层截断冒泡，Boss 挂在 li / 卡片上的跳转监听收不到事件
+    wrap.addEventListener("click", function (e) {
+      e.stopPropagation();
+      closePopover();
+      buildPopover(badge, badge.dataset.companyKey, badge.dataset.companyLabel || "");
+    });
+    ["mousedown", "pointerdown"].forEach(function (evt) {
+      wrap.addEventListener(evt, function (e) { e.stopPropagation(); });
+    });
     return wrap;
   }
 
@@ -268,8 +276,14 @@ OON.inject = (function () {
 
   // M3：调 background 做 AI 核查，渲染建议与采纳按钮
   function runAiCheck(pop, aiRow, badge, companyKey, companyLabel, overrides) {
-    if (typeof chrome === "undefined" || !chrome.runtime || !chrome.runtime.sendMessage) {
-      aiRow.innerHTML = '<div class="oon-ai-result">AI 核查仅在已安装的扩展环境中可用</div>';
+    let ctxOk = true;
+    try {
+      ctxOk = typeof chrome !== "undefined" && !!chrome.runtime && !!chrome.runtime.sendMessage && !!chrome.runtime.id;
+    } catch (e) {
+      ctxOk = false; // 插件重载后旧脚本的 chrome API 失效
+    }
+    if (!ctxOk) {
+      aiRow.innerHTML = '<div class="oon-ai-result">插件已更新，请刷新页面后重试</div>';
       return;
     }
     const aiBtn = aiRow.querySelector(".oon-ai-btn");
