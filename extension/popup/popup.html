@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { width: 264px; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13px; color: #22283a; background: #fff; }
+  .p-head { display: flex; align-items: center; gap: 8px; padding: 13px 16px; background: linear-gradient(135deg, #10221f, #1c3a36); color: #fff; }
+  .p-logo { width: 10px; height: 10px; border-radius: 3px; background: #00bebc; box-shadow: 0 0 8px #00bebc; }
+  .p-name { font-size: 13.5px; font-weight: 700; letter-spacing: .5px; }
+  .p-badge { margin-left: auto; font-size: 10.5px; background: rgba(0,190,188,.2); color: #7fe9e8; border-radius: 10px; padding: 2px 8px; }
+  .p-badge.off { background: rgba(255,255,255,.15); color: #cfd6e4; }
+  .p-body { padding: 12px 16px 14px; }
+  .p-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; color: #5b6478; }
+  .switch { position: relative; width: 38px; height: 21px; background: #dfe4ec; border-radius: 12px; cursor: pointer; transition: background .15s; flex-shrink: 0; }
+  .switch::after { content: ""; position: absolute; top: 2.5px; left: 2.5px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch.on { background: #00bebc; }
+  .switch.on::after { left: 19px; }
+  .p-stats { display: flex; gap: 12px; padding: 10px 0 6px; border-top: 1px dashed #edf0f5; margin-top: 8px; flex-wrap: wrap; }
+  .p-stat { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .p-stat .sd { width: 9px; height: 9px; border-radius: 50%; }
+  .p-stat.r { color: #ff4d4f; } .p-stat.r .sd { background: #ff4d4f; }
+  .p-stat.g { color: #00b578; } .p-stat.g .sd { background: #00b578; }
+  .p-stat.y { color: #d48806; } .p-stat.y .sd { background: #faad14; }
+  .p-row.minor { color: #8a93a8; font-size: 12px; }
+  .p-foot { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px dashed #edf0f5; margin-top: 6px; font-size: 12px; color: #8a93a8; }
+  .p-link { color: #00a5a3; cursor: pointer; }
+  .p-link:hover { text-decoration: underline; }
+  .hint { color: #8a93a8; font-size: 11px; line-height: 1.6; padding-top: 8px; }
+  .ai-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 0 4px; margin-top: 8px; border-top: 1px solid #edf0f5; font-weight: 700; color: #22283a; cursor: pointer; }
+  .ai-toggle { display: flex; align-items: center; gap: 6px; }
+  .ai-form { display: none; padding: 4px 0 6px; }
+  .ai-form.show { display: block; }
+  .ai-field { margin-bottom: 8px; }
+  .ai-field label { display: block; font-size: 11px; color: #8a93a8; margin-bottom: 3px; }
+  .ai-field input { width: 100%; box-sizing: border-box; border: 1px solid #dfe4ec; border-radius: 6px; padding: 6px 8px; font-size: 12px; outline: none; }
+  .ai-field input:focus { border-color: #00bebc; }
+  .ai-field input[type=password] { letter-spacing: 1px; }
+  .ai-check { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #5b6478; }
+  .ai-save { background: #00bebc; color: #fff; border: none; border-radius: 6px; padding: 6px 16px; font-size: 12px; cursor: pointer; font-weight: 600; }
+  .ai-save:hover { background: #00a5a3; }
+  .ai-note { font-size: 10.5px; color: #8a93a8; line-height: 1.6; margin-top: 6px; }
+</style>
+</head>
+<body>
+  <div class="p-head">
+    <div class="p-logo"></div>
+    <div class="p-name">是外包吗？</div>
+    <div class="p-badge" id="status">运行中</div>
+  </div>
+  <div class="p-body">
+    <div class="p-row"><span>启用打标</span><div class="switch on" id="swMaster"></div></div>
+    <div class="p-row"><span>严格模式<span style="color:#8a93a8;font-size:11px">（无命中标黄）</span></span><div class="switch" id="swStrict"></div></div>
+    <div class="p-stats">
+      <span class="p-stat r"><span class="sd"></span>是外包 <b id="cntR">0</b></span>
+      <span class="p-stat g"><span class="sd"></span>不是外包 <b id="cntG">0</b></span>
+      <span class="p-stat y"><span class="sd"></span>不确定 <b id="cntY">0</b></span>
+    </div>
+    <div class="p-row minor"><span>黄标率 <b id="cntRate">-</b><span style="color:#8a93a8;font-size:11px">（超 40% 建议接入 AI 兜底）</span></span></div>
+    <div class="p-row minor"><span>未识别卡片 <b id="cntSkip">0</b>（上涨 = 页面改版信号）</span></div>
+    <div class="p-foot">
+      <span>手动改判 <b id="cntM">0</b> 家公司</span>
+      <span class="p-link" id="btnClear">清除改判</span>
+    </div>
+
+    <div class="ai-head" id="aiHead" title="点击展开/收起设置">
+      <span>AI 核查（可选）</span>
+      <div class="ai-toggle"><span style="font-size:11px;color:#8a93a8" id="aiState">未配置</span><div class="switch" id="swAi"></div></div>
+    </div>
+    <div class="ai-form" id="aiForm">
+      <div class="ai-field">
+        <label>接口地址（OpenAI 兼容，不含 /chat/completions）</label>
+        <input id="aiEndpoint" placeholder="https://open.bigmodel.cn/api/paas/v4">
+      </div>
+      <div class="ai-field">
+        <label>API Key（仅存本机）</label>
+        <input id="aiKey" type="password" placeholder="sk-...">
+      </div>
+      <div class="ai-field">
+        <label>模型名</label>
+        <input id="aiModel" placeholder="glm-4-flash">
+      </div>
+      <div class="ai-check">
+        <span>联网搜索<span style="color:#8a93a8;font-size:10.5px">（需模型支持）</span></span>
+        <div class="switch" id="swAiSearch"></div>
+      </div>
+      <div style="text-align:right;padding-top:6px">
+        <button class="ai-save" id="aiSave">保存</button>
+      </div>
+      <div class="ai-note">开启后，点页面徽章菜单里的「AI 核查」会把公司名/行业/职位名发给该接口核查（永不上传 JD 内容）。仅存本机，随取随删。按你自己的用量计费。</div>
+    </div>
+
+    <div class="hint">纯本地判定不上传数据。点页面上的徽章可改判，按公司生效。</div>
+  </div>
+  <script src="../shared/store.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>外包打标插件 · 页面注入演示</title>
+<style>
+  :root {
+    --teal: #00bebc;
+    --teal-dark: #00a5a3;
+    --red: #ff4d4f;
+    --red-bg: #fff1f0;
+    --red-border: #ffccc7;
+    --green: #00b578;
+    --yellow: #faad14;
+    --green-bg: #e8f7f0;
+    --green-border: #b7ebd5;
+    --amber: #faad14;
+    --amber-bg: #fff7e6;
+    --amber-border: #ffe58f;
+    --ink: #22283a;
+    --ink-2: #5b6478;
+    --ink-3: #8a93a8;
+    --line: #edf0f5;
+    --bg: #f4f6fa;
+    --salary: #ff6e48;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  /* ===== Boss 顶部导航 ===== */
+  .topbar {
+    background: #181d29;
+    color: #cfd6e4;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+    gap: 28px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .logo { font-size: 20px; font-weight: 700; color: #fff; letter-spacing: 1px; }
+  .logo b { color: var(--teal); }
+  .topnav { display: flex; gap: 24px; font-size: 14px; }
+  .topnav span { cursor: pointer; padding: 6px 0; }
+  .topnav span.on { color: #fff; border-bottom: 2px solid var(--teal); font-weight: 600; }
+  .topnav span:hover { color: #fff; }
+  .top-right { margin-left: auto; display: flex; gap: 20px; align-items: center; font-size: 13px; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(135deg, #5b8def, #8a5bef);
+    color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+
+  /* ===== 二级导航 + 搜索 ===== */
+  .subnav {
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .rec-tabs { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 14px; }
+  .rec-tabs .rt { padding: 6px 10px; cursor: pointer; border-radius: 6px; }
+  .rec-tabs .rt:hover { background: #f0f7f7; color: var(--teal); }
+  .rec-tabs .add {
+    width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; color: var(--ink-3); cursor: pointer;
+  }
+  .search {
+    margin-left: auto; display: flex; align-items: center;
+    border: 2px solid var(--teal); border-radius: 24px; overflow: hidden; height: 40px;
+  }
+  .search input {
+    border: none; outline: none; padding: 0 18px; width: 300px; font-size: 14px; color: var(--ink);
+  }
+  .search .icon { color: var(--ink-3); padding: 0 10px; font-size: 15px; }
+  .search button {
+    background: var(--teal); color: #fff; border: none; height: 100%;
+    padding: 0 26px; font-size: 15px; cursor: pointer; font-weight: 600;
+  }
+  .search button:hover { background: var(--teal-dark); }
+
+  /* ===== 筛选条 ===== */
+  .filters {
+    background: #fff; border-bottom: 1px solid var(--line);
+    padding: 10px 32px; display: flex; gap: 12px; align-items: center;
+  }
+  .chip {
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px;
+    font-size: 13px; color: var(--ink-2); cursor: pointer; background: #fff;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .chip:hover { border-color: var(--teal); color: var(--teal); }
+  .chip::after { content: "▾"; font-size: 10px; color: var(--ink-3); }
+  .clear { margin-left: auto; color: var(--ink-3); font-size: 13px; cursor: pointer; }
+  .clear:hover { color: var(--teal); }
+
+  /* ===== 主体布局 ===== */
+  .layout {
+    max-width: 1200px; margin: 16px auto 120px; padding: 0 32px;
+    display: grid; grid-template-columns: 430px 1fr; gap: 16px; align-items: start;
+  }
+  .job-list { display: flex; flex-direction: column; gap: 12px; }
+
+  /* ===== 职位卡片 ===== */
+  .card {
+    background: #fff; border-radius: 12px; border: 1px solid transparent;
+    padding: 16px 18px 14px; cursor: pointer; position: relative; overflow: hidden;
+    box-shadow: 0 1px 4px rgba(30, 40, 60, 0.05);
+    transition: box-shadow .15s, transform .15s;
+  }
+  .card:hover { box-shadow: 0 6px 16px rgba(30, 40, 60, 0.10); transform: translateY(-1px); }
+  .card.selected { border-color: var(--teal); box-shadow: 0 6px 18px rgba(0, 190, 188, 0.15); }
+  .strip { position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+  .card-top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .card-title { font-size: 16px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .salary { color: var(--salary); font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .card-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tag {
+    background: #f3f5f9; color: var(--ink-2); font-size: 12px;
+    padding: 3px 9px; border-radius: 5px;
+  }
+  .card-foot { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 13px; }
+  .clogo {
+    width: 18px; height: 18px; border-radius: 4px; color: #fff; font-size: 11px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .cname { color: var(--ink-2); }
+  .district { margin-left: auto; }
+
+  /* ===== 徽章 ===== */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 600; padding: 3px 10px;
+    border-radius: 20px; white-space: nowrap; cursor: pointer;
+    border: 1px solid; user-select: none; position: relative;
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .badge.red    { color: var(--red);   background: var(--red-bg);   border-color: var(--red-border); }
+  .badge.red .dot    { background: var(--red); }
+  .badge.green  { color: var(--green); background: var(--green-bg); border-color: var(--green-border); }
+  .badge.green .dot  { background: var(--green); }
+  .badge.yellow { color: #d48806; background: var(--amber-bg); border-color: var(--amber-border); }
+  .badge.yellow .dot { background: var(--amber); }
+  .badge.big { font-size: 14px; padding: 6px 14px; }
+  .badge.big .dot { width: 9px; height: 9px; }
+  .plugin-off .badge, .plugin-off .strip { display: none !important; }
+
+  /* ===== 详情面板 ===== */
+  .detail {
+    background: #fff; border-radius: 12px; padding: 26px 30px;
+    box-shadow: 0 1px 4px rgba(30, 40, 60, 0.05); position: sticky; top: 68px;
+  }
+  .d-head { display: flex; align-items: center; gap: 14px; }
+  .d-title { font-size: 22px; font-weight: 700; }
+  .d-salary { color: var(--salary); font-size: 20px; font-weight: 700; }
+  .d-actions { margin-left: auto; display: flex; gap: 10px; }
+  .btn {
+    border-radius: 22px; padding: 9px 22px; font-size: 14px; cursor: pointer; font-weight: 600;
+    border: 1px solid var(--teal); background: #fff; color: var(--teal);
+  }
+  .btn.solid { background: var(--teal); color: #fff; }
+  .btn:hover { opacity: .9; }
+  .d-sub { display: flex; align-items: center; gap: 14px; color: var(--ink-2); font-size: 13px; margin: 14px 0 6px; }
+  .d-sub .sep { color: var(--line); }
+  .d-links { display: flex; gap: 18px; justify-content: flex-end; color: var(--ink-3); font-size: 12px; margin-bottom: 4px; }
+  .d-links span { cursor: pointer; }
+  .d-links span:hover { color: var(--teal); }
+  .d-section { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 18px; }
+  .d-h { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+  .d-desc p { color: var(--ink-2); line-height: 1.9; margin-bottom: 6px; font-size: 13.5px; }
+  .d-desc p.hl { color: var(--ink); background: #fffdf3; border-radius: 4px; padding: 0 2px; }
+  .kw { background: var(--amber-bg); border-bottom: 1px solid var(--amber); padding: 0 2px; font-weight: 600; color: #d48806; }
+
+  /* ===== 判定明细 ===== */
+  .verdict { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .v-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .v-label { font-size: 13px; color: var(--ink-3); flex-shrink: 0; }
+  .v-reason { font-size: 13px; color: var(--ink-2); }
+  .v-reasons { display: flex; flex-direction: column; gap: 5px; }
+  .v-chip { font-size: 12.5px; color: var(--ink-2); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; display: inline-flex; gap: 6px; align-items: center; }
+  .v-chip.manual { border-color: #d9b8fb; background: #faf5ff; color: #7c3aed; }
+  .re-judge { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+  .rj-btn {
+    font-size: 12.5px; border-radius: 6px; padding: 5px 12px; cursor: pointer;
+    border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+  }
+  .rj-btn:hover { border-color: currentColor; }
+  .rj-btn.r { color: var(--red); } .rj-btn.g { color: var(--green); } .rj-btn.y { color: #d48806; } .rj-btn.a { color: var(--ink-3); }
+
+  /* ===== 插件悬浮面板 ===== */
+  .plugin {
+    position: fixed; right: 28px; bottom: 28px; width: 264px;
+    background: #fff; border-radius: 14px; z-index: 30;
+    box-shadow: 0 10px 40px rgba(20, 30, 50, 0.18);
+    border: 1px solid var(--line); overflow: hidden;
+  }
+  .p-head {
+    display: flex; align-items: center; gap: 8px; padding: 13px 16px;
+    background: linear-gradient(135deg, #10221f, #1c3a36); color: #fff;
+  }
+  .p-logo { width: 10px; height: 10px; border-radius: 3px; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+  .p-name { font-size: 13.5px; font-weight: 700; letter-spacing: .5px; }
+  .p-badge { margin-left: auto; font-size: 10.5px; background: rgba(0,190,188,.2); color: #7fe9e8; border-radius: 10px; padding: 2px 8px; }
+  .p-body { padding: 12px 16px 14px; }
+  .p-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; font-size: 13px; color: var(--ink-2); }
+  .switch { position: relative; width: 38px; height: 21px; background: #dfe4ec; border-radius: 12px; cursor: pointer; transition: background .15s; flex-shrink: 0; }
+  .switch::after {
+    content: ""; position: absolute; top: 2.5px; left: 2.5px; width: 16px; height: 16px;
+    border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+  .switch.on { background: var(--teal); }
+  .switch.on::after { left: 19px; }
+  .p-stats { display: flex; gap: 14px; padding: 10px 0 6px; border-top: 1px dashed var(--line); margin-top: 8px; }
+  .p-stat { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+  .p-stat .sd { width: 9px; height: 9px; border-radius: 50%; }
+  .p-stat.r { color: var(--red); } .p-stat.r .sd { background: var(--red); }
+  .p-stat.g { color: var(--green); } .p-stat.g .sd { background: var(--green); }
+  .p-stat.y { color: #d48806; } .p-stat.y .sd { background: var(--amber); }
+  .p-foot { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px dashed var(--line); margin-top: 6px; font-size: 12px; color: var(--ink-3); }
+  .p-link { color: var(--teal); cursor: pointer; }
+  .p-link:hover { text-decoration: underline; }
+
+  /* ===== 徽章弹出改判菜单 ===== */
+  .badge-wrap { position: relative; display: inline-flex; }
+  .popover {
+    position: absolute; top: calc(100% + 8px); right: -6px; z-index: 60;
+    background: #fff; border-radius: 10px; border: 1px solid var(--line);
+    box-shadow: 0 8px 30px rgba(20,30,50,.16); padding: 8px; width: 190px;
+    display: none;
+  }
+  .popover.open { display: block; }
+  .popover.above { top: auto; bottom: calc(100% + 8px); }
+  .pop-title { font-size: 12px; color: var(--ink-3); padding: 4px 8px 8px; border-bottom: 1px solid var(--line); margin-bottom: 6px; line-height: 1.5; }
+  .pop-item {
+    display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 7px;
+    font-size: 13px; cursor: pointer; color: var(--ink-2);
+  }
+  .pop-item:hover { background: #f4f7fa; }
+  .pop-item .pd { width: 8px; height: 8px; border-radius: 50%; }
+  .pop-item.cur { background: #f0fbfa; color: var(--ink); font-weight: 600; }
+  .pop-item.cur::after { content: "✓"; margin-left: auto; color: var(--teal); font-size: 12px; }
+
+  /* ===== 悬停原因提示 ===== */
+  .tip {
+    position: fixed; z-index: 70; background: #2a3040; color: #fff;
+    font-size: 12px; padding: 6px 10px; border-radius: 7px; max-width: 300px;
+    line-height: 1.5; pointer-events: none; display: none; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%) translateY(8px);
+    background: #2a3040; color: #fff; font-size: 13px; padding: 10px 20px;
+    border-radius: 22px; opacity: 0; transition: all .2s; z-index: 80; pointer-events: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,.25);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .addr { display: flex; align-items: flex-start; gap: 8px; color: var(--ink-2); font-size: 13.5px; }
+  .addr .pin { color: var(--teal); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">BOSS<b>直聘</b></div>
+  <nav class="topnav">
+    <span class="on">首页</span><span>职位</span><span>公司</span><span>校园·海归</span><span>APP</span><span>海外</span><span>无障碍专区</span>
+  </nav>
+  <div class="top-right"><span>消息</span><span>简历</span><span>周报</span><div class="avatar">M</div></div>
+</header>
+
+<div class="subnav">
+  <div class="rec-tabs">
+    <span class="rt" style="color:var(--ink);font-weight:600">推荐</span><span style="color:var(--line)">|</span>
+    <span class="rt">Java(成都)</span><span style="color:var(--line)">|</span>
+    <span class="rt">技术经理(成都)</span><span style="color:var(--line)">|</span>
+    <span class="rt" style="border-bottom:2px solid var(--teal);color:var(--teal)">AI全栈工程师(成都)</span>
+    <div class="add">+</div>
+  </div>
+  <div class="search">
+    <input placeholder="搜索职位、公司">
+    <span class="icon">🗺 地图</span>
+    <button>搜索</button>
+  </div>
+</div>
+
+<div class="filters">
+  <div class="chip">📍 城市</div>
+  <div class="chip">求职类型</div>
+  <div class="chip">薪资待遇</div>
+  <div class="chip">工作经验</div>
+  <div class="chip">学历要求</div>
+  <div class="chip">公司行业</div>
+  <div class="chip">公司规模</div>
+  <span class="clear">清空</span>
+</div>
+
+<div class="layout">
+  <div class="job-list" id="jobList"></div>
+  <div class="detail" id="detail"></div>
+</div>
+
+<!-- 插件悬浮面板 -->
+<div class="plugin" id="pluginPanel">
+  <div class="p-head">
+    <div class="p-logo"></div>
+    <div class="p-name">是外包吗？</div>
+    <div class="p-badge" id="pStatus">运行中</div>
+  </div>
+  <div class="p-body">
+    <div class="p-row"><span>启用打标</span><div class="switch on" id="swMaster"></div></div>
+    <div class="p-row"><span>严格模式<span style="color:var(--ink-3);font-size:11px">（无命中标黄）</span></span><div class="switch" id="swStrict"></div></div>
+    <div class="p-stats">
+      <span class="p-stat r"><span class="sd"></span>外包 <b id="cntR">0</b></span>
+      <span class="p-stat g"><span class="sd"></span>不是外包 <b id="cntG">0</b></span>
+      <span class="p-stat y"><span class="sd"></span>不确定 <b id="cntY">0</b></span>
+    </div>
+    <div class="p-foot">
+      <span>手动改判 <b id="cntM">0</b> 家公司</span>
+      <span class="p-link" id="btnClear">清除改判</span>
+    </div>
+  </div>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const RED = "red", GREEN = "green", YELLOW = "yellow";
+const LABEL = { red: "外包", green: "不是外包", yellow: "不确定" };
+
+const jobs = [
+  {
+    id: 1, title: "AI全栈工程师", salary: "30-50K·14薪",
+    tags: ["3-5年", "本科", "分布式经验", "微服务经验"],
+    company: "Anker(安克创新)", district: "成都·武侯区·华西", color: "#2f6fe4",
+    desc: [
+      "1.负责智能硬件产品的业务特性功能与AI应用的架构设计与开发，围绕软硬件产品的差异化体验构建云服务和智能体底座。",
+      "2.负责AI应用建设，将大模型能力与智能硬件产品业务深度融合，实现AI+硬件的深度结合。",
+      "3.负责自研终端和增值服务相关系统的设计与开发，支撑会员体系、内容服务、付费功能等商业化场景。",
+      "4.负责对接10T平台完成的设备控制、语音助手等智能硬件云端智能化能力建设，对接外部模型和服务提供多样化智能化能力。",
+      "5.负责优化系统架构，推动微服务拆分架构演进、性能优化和服务稳定性保障，提升用户体验。"
+    ],
+    auto: { state: GREEN, hit: false, reasons: [] }
+  },
+  {
+    id: 2, title: "嵌入式软件工程师", salary: "25-40K·14薪",
+    tags: ["3-5年", "本科", "嵌入式", "IoT"],
+    company: "Anker(安克创新)", district: "成都·武侯区·华西", color: "#2f6fe4",
+    desc: [
+      "1.负责智能硬件产品的嵌入式软件开发，覆盖固件架构设计与底层驱动开发。",
+      "2.参与设备端与云端通信链路的稳定性优化，保障大规模设备的可靠连接。",
+      "3.与算法、云服务团队协作，落地端侧智能化特性。"
+    ],
+    auto: { state: GREEN, hit: false, reasons: [] }
+  },
+  {
+    id: 3, title: "高级Java开发（中台）", salary: "20-30K·13薪",
+    tags: ["5-10年", "本科", "分布式经验", "微服务经验"],
+    company: "创云时代", district: "成都·武侯区·桂溪", color: "#00a862",
+    desc: [
+      "1.负责客户中台系统的设计与开发，参与需求评审和技术方案设计。",
+      "2.团队采用驻场开发模式，需配合客户现场迭代节奏，按项目里程碑交付。",
+      "3.负责核心链路的性能优化和线上稳定性治理。"
+    ],
+    auto: { state: RED, hit: true, reasons: ["命中外包公司库：创云时代（人力外包）", "JD 强外包词命中：「驻场」"] }
+  },
+  {
+    id: 4, title: "资深全栈开发工程师", salary: "15-25K·16薪",
+    tags: ["3-5年", "本科"],
+    company: "平安科技", district: "成都·锦江区·琉璃场", color: "#f5711f",
+    desc: [
+      "1.负责集团核心业务系统的全栈开发，前后端均可独立交付。",
+      "2.参与技术中台的组件沉淀，推动研发效率提升。",
+      "3.负责线上系统的监控告警与故障演练。"
+    ],
+    auto: { state: GREEN, hit: false, reasons: [] }
+  },
+  {
+    id: 5, title: "高级 AI 全栈效能工程师（管理岗）", salary: "18-22K",
+    tags: ["5-10年", "本科"],
+    company: "云和恩墨", district: "成都·武侯区·中和", color: "#0ea5a0",
+    desc: [
+      "1.负责数据智能产品线的研发效能建设与团队管理。",
+      "2.项目按项目制签约交付，需协调多项目并行资源排期。",
+      "3.负责代码质量体系与发布流程的规范化建设。"
+    ],
+    auto: { state: YELLOW, hit: true, reasons: ["JD 弱信号：「项目制」", "公司库未命中，需人工确认"] }
+  },
+  {
+    id: 6, title: "【远程线上】AI后端开发工程师", salary: "35-50K",
+    tags: ["1-3年", "本科", "Java", "后端开发", "Docker"],
+    company: "仁仁仔科技", district: "成都·成华区·建设路", color: "#e0439c",
+    desc: [
+      "1.负责AI应用的推理服务与业务后端开发，可远程办公。",
+      "2.团队驻场甲方办公园区，采用双周迭代，配合客户联调窗口。",
+      "3.负责大模型推理链路的压测与成本优化。"
+    ],
+    auto: { state: RED, hit: true, reasons: ["JD 强外包词命中：「驻场」"] }
+  },
+  {
+    id: 7, title: "Java开发工程师（华为OD）", salary: "25-35K·13薪",
+    tags: ["3-5年", "本科", "OD岗"],
+    company: "软通动力", district: "成都·高新区·软件园", color: "#3f74e0",
+    desc: [
+      "1.以华为OD模式派驻华为项目组，从事核心业务模块开发。",
+      "2.按华为研发流程交付，参与代码评审与版本发布。",
+      "3.负责模块级方案设计与技术文档沉淀。"
+    ],
+    auto: { state: RED, hit: true, reasons: ["命中外包公司库：软通动力（人力外包）", "JD 弱信号：「华为OD」"] }
+  },
+  {
+    id: 8, title: "数据开发工程师（驻场）", salary: "12-18K",
+    tags: ["3-5年", "本科", "ETL", "数仓"],
+    company: "中软国际", district: "成都·高新区·天府三街", color: "#c0392b",
+    desc: [
+      "1.负责银行客户数据仓库的ETL开发与调度维护，工作地点为甲方现场。",
+      "2.参与数据模型设计与口径治理，输出数据质量报告。"
+    ],
+    auto: { state: RED, hit: true, reasons: ["命中外包公司库：中软国际（人力外包）", "JD 强外包词命中：「驻场」"] }
+  },
+  {
+    id: 9, title: "前端开发工程师", salary: "20-28K",
+    tags: ["3-5年", "本科", "React", "可视化"],
+    company: "极米科技", district: "成都·郫都区·西芯大道", color: "#7c3aed",
+    desc: [
+      "1.负责投影设备配套 App 与 Web 控制台的前端开发。",
+      "2.参与设计系统与组件库的建设，推动视觉规范落地。"
+    ],
+    auto: { state: GREEN, hit: false, reasons: [] }
+  }
+];
+
+const state = {
+  selected: 1,
+  master: true,
+  strict: false,
+  overrides: {},   // company -> red | green | yellow（手动改判，公司级）
+};
+
+/* ---------- 判定 ---------- */
+function judge(job) {
+  const ov = state.overrides[job.company];
+  if (ov) {
+    return { state: ov, manual: true, reasons: ["手动改判（公司级）：" + job.company + " → " + LABEL[ov]] };
+  }
+  const a = job.auto;
+  if (!a.hit) {
+    return state.strict
+      ? { state: YELLOW, manual: false, reasons: ["严格模式：公司库与 JD 均无命中 → 标黄待确认"] }
+      : { state: GREEN, manual: false, reasons: ["公司库与 JD 均无命中，宽松模式默认不是外包"] };
+  }
+  return { state: a.state, manual: false, reasons: a.reasons };
+}
+
+/* ---------- 渲染 ---------- */
+const listEl = document.getElementById("jobList");
+const detailEl = document.getElementById("detail");
+const tipEl = document.getElementById("tip");
+const toastEl = document.getElementById("toast");
+let toastTimer = null, curPopover = null;
+
+function badgeHTML(job, v, big, reason) {
+  const r = reason ? ' data-reason="' + reason.replace(/"/g, "&quot;") + '"' : "";
+  return '<span class="badge-wrap"><span class="badge ' + v.state + (big ? " big" : "") + '" data-company="' +
+    encodeURIComponent(job.company) + '"' + r + '><span class="dot"></span>' + LABEL[v.state] + '</span></span>';
+}
+
+function renderList() {
+  document.body.classList.toggle("plugin-off", !state.master);
+  listEl.innerHTML = jobs.map(j => {
+    const v = judge(j);
+    const reason = v.manual ? v.reasons[0] : v.reasons.join("；") || "无命中";
+    return '<div class="card' + (j.id === state.selected ? " selected" : "") + '" data-id="' + j.id + '">' +
+      '<div class="strip" style="background:var(--' + v.state + ')"></div>' +
+      '<div class="card-top"><span class="card-title">' + j.title + '</span>' +
+      badgeHTML(j, v, false, reason) +
+      '<span class="salary">' + j.salary + '</span></div>' +
+      '<div class="card-tags">' + j.tags.map(t => '<span class="tag">' + t + '</span>').join("") + '</div>' +
+      '<div class="card-foot"><span class="clogo" style="background:' + j.color + '">' + j.company.charAt(0) +
+      '</span><span class="cname">' + j.company + '</span><span class="district">' + j.district + '</span></div>' +
+      '</div>';
+  }).join("");
+}
+
+function renderDetail() {
+  const j = jobs.find(x => x.id === state.selected);
+  const v = judge(j);
+  const keywords = ["驻场", "项目制", "华为OD", "外包"];
+  const desc = j.desc.map(p => {
+    let html = p;
+    keywords.forEach(k => {
+      if (html.indexOf(k) > -1) html = html.split(k).join('<span class="kw">' + k + '</span>');
+    });
+    return '<p>' + html + '</p>';
+  }).join("");
+  const reasonLine = v.manual ? v.reasons[0] : (v.reasons.length ? "" : (state.strict ? "严格模式：无命中标黄" : "宽松模式：无命中默认不是外包"));
+
+  detailEl.innerHTML =
+    '<div class="d-head"><span class="d-title">' + j.title + '</span>' +
+    badgeHTML(j, v, true, v.reasons.join("；") || reasonLine) +
+    '<span class="d-salary">' + j.salary + '</span>' +
+    '<div class="d-actions"><button class="btn">☆ 取消收藏</button><button class="btn solid">立即沟通</button></div></div>' +
+    '<div class="d-sub">📍 ' + j.district + ' <span class="sep">|</span> ' + j.tags.slice(0, 3).join(" ") + '</div>' +
+    '<div class="d-links"><span>不合适</span><span>微信扫码分享</span><span>⚠ 举报</span></div>' +
+    '<div class="d-section">' +
+      '<div class="d-h">判定明细 <span style="font-size:12px;color:var(--ink-3);font-weight:400">（插件注入 · 点击徽章可改判）</span></div>' +
+      '<div class="verdict">' +
+        '<div class="v-row"><span class="v-label">判定结果</span><span class="v-reason">' +
+          (v.manual ? '<span class="v-chip manual">👤 手动改判 · 公司级</span> ' : "") + reasonLine + '</span></div>' +
+        '<div class="v-row" style="align-items:flex-start"><span class="v-label" style="margin-top:4px">命中规则</span>' +
+          '<div class="v-reasons">' +
+            (v.reasons.length ? v.reasons.map(r => '<span class="v-chip">' + r + '</span>').join("") : '<span class="v-chip">无命中</span>') +
+          '</div></div>' +
+        '<div class="re-judge">' +
+          '<button class="rj-btn r" data-set="red">标红 · 外包</button>' +
+          '<button class="rj-btn g" data-set="green">标绿 · 不是外包</button>' +
+          '<button class="rj-btn y" data-set="yellow">标黄 · 不确定</button>' +
+          '<button class="rj-btn a" data-set="auto">恢复自动判定</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="d-section"><div class="d-h">职位描述</div><div class="d-desc">' + desc + '</div></div>' +
+    '<div class="d-section"><div class="d-h">工作地址</div><div class="addr"><span class="pin">📍</span>成都·' + j.district.split("·").slice(1).join("·") + '（' + j.company + '）</div></div>';
+}
+
+function renderStats() {
+  let r = 0, g = 0, y = 0;
+  jobs.forEach(j => { const v = judge(j); if (v.state === RED) r++; else if (v.state === GREEN) g++; else y++; });
+  document.getElementById("cntR").textContent = r;
+  document.getElementById("cntG").textContent = g;
+  document.getElementById("cntY").textContent = y;
+  document.getElementById("cntM").textContent = Object.keys(state.overrides).length;
+}
+
+function renderAll() { renderList(); renderDetail(); renderStats(); }
+
+/* ---------- 交互 ---------- */
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+}
+
+function closePopover() {
+  if (curPopover) { curPopover.classList.remove("open"); curPopover = null; }
+}
+
+listEl.addEventListener("click", e => {
+  if (e.target.closest(".badge")) return;
+  const card = e.target.closest(".card");
+  if (!card) return;
+  state.selected = +card.dataset.id;
+  renderAll();
+});
+
+detailEl.addEventListener("click", e => {
+  const btn = e.target.closest(".rj-btn");
+  if (!btn) return;
+  const j = jobs.find(x => x.id === state.selected);
+  const set = btn.dataset.set;
+  if (set === "auto") {
+    delete state.overrides[j.company];
+    showToast("已恢复自动判定：" + j.company);
+  } else {
+    state.overrides[j.company] = set;
+    showToast("已改判：" + j.company + " → " + LABEL[set] + "（该公司全部岗位生效）");
+  }
+  renderAll();
+});
+
+document.addEventListener("click", e => {
+  const badge = e.target.closest(".badge");
+  if (badge && state.master) {
+    e.stopPropagation();
+    const wrap = badge.parentElement;
+    const company = decodeURIComponent(badge.dataset.company);
+    if (curPopover && curPopover.parentElement === wrap) { closePopover(); return; }
+    closePopover();
+    const ov = state.overrides[company];
+    const pop = document.createElement("div");
+    pop.className = "popover open";
+    if (badge.getBoundingClientRect().bottom + 240 > window.innerHeight) pop.classList.add("above");
+    pop.innerHTML =
+      '<div class="pop-title">改判「' + company + '」<br>标记按公司生效，名下所有岗位同步</div>' +
+      [RED, GREEN, YELLOW].map(s =>
+        '<div class="pop-item' + (ov === s ? " cur" : "") + '" data-set="' + s + '"><span class="pd" style="background:var(--' + s + ')"></span>' + LABEL[s] + '</div>'
+      ).join("") +
+      '<div class="pop-item' + (!ov ? " cur" : "") + '" data-set="auto">↺ 恢复自动判定</div>';
+    wrap.appendChild(pop);
+    curPopover = pop;
+    pop.addEventListener("click", ev => {
+      ev.stopPropagation();
+      const item = ev.target.closest(".pop-item");
+      if (!item) return;
+      const set = item.dataset.set;
+      if (set === "auto") { delete state.overrides[company]; showToast("已恢复自动判定：" + company); }
+      else { state.overrides[company] = set; showToast("已改判：" + company + " → " + LABEL[set] + "（该公司全部岗位生效）"); }
+      closePopover();
+      renderAll();
+    });
+    return;
+  }
+  closePopover();
+});
+
+document.addEventListener("mouseover", e => {
+  const badge = e.target.closest(".badge");
+  if (badge && badge.dataset.reason) {
+    tipEl.textContent = badge.dataset.reason;
+    tipEl.style.display = "block";
+    const r = badge.getBoundingClientRect();
+    tipEl.style.left = Math.max(8, r.left) + "px";
+    tipEl.style.top = (r.bottom + 8) + "px";
+  }
+});
+document.addEventListener("mouseout", e => {
+  if (e.target.closest && e.target.closest(".badge")) tipEl.style.display = "none";
+});
+
+document.getElementById("swMaster").addEventListener("click", function() {
+  state.master = !state.master;
+  this.classList.toggle("on", state.master);
+  document.getElementById("pStatus").textContent = state.master ? "运行中" : "已停用";
+  document.getElementById("pStatus").style.background = state.master ? "rgba(0,190,188,.2)" : "rgba(255,255,255,.15)";
+  renderAll();
+  showToast(state.master ? "打标已启用" : "打标已停用，页面恢复原样");
+});
+
+document.getElementById("swStrict").addEventListener("click", function() {
+  state.strict = !state.strict;
+  this.classList.toggle("on", state.strict);
+  renderAll();
+  showToast(state.strict ? "严格模式：无命中的岗位标黄" : "宽松模式：无命中的岗位默认标绿");
+});
+
+document.getElementById("btnClear").addEventListener("click", () => {
+  const n = Object.keys(state.overrides).length;
+  state.overrides = {};
+  renderAll();
+  showToast(n ? "已清除 " + n + " 家公司的改判" : "当前没有手动改判");
+});
+
+renderAll();
+</script>
+</body>
+</html>

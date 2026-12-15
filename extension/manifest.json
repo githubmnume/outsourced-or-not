@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "是外包吗？",
+  "version": "0.3.2",
+  "description": "在 BOSS 直聘页面上标注岗位是否为外包：红=是外包，绿=不是外包，黄=不确定。纯本地判定，不上传任何数据。可选接入自有大模型 API 做黄标核查。",
+  "permissions": ["storage"],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "是外包吗？"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.zhipin.com/*"],
+      "js": [
+        "data/companies.js",
+        "data/keywords.js",
+        "data/selectors.js",
+        "shared/store.js",
+        "shared/aiprompt.js",
+        "content/judge.js",
+        "content/extract.js",
+        "content/inject.js",
+        "content/main.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
