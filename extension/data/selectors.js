@@ -43,6 +43,10 @@ OON.selectors = {
         industry: [".sider-company .info-company", ".info-company"],
         insertAnchor: [".job-banner .name", "h1"]
       }
+    },
+    chatList: {
+      card: ".user-list-content li",
+      fields: {} // chat 场景走 extractChatCard 专用提取
     }
   }
 };

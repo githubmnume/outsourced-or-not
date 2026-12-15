@@ -122,10 +122,13 @@ OON.label = { red: "是外包", green: "不是外包", yellow: "不确定" };
       return { state: "red", manual: false, reasons: scan.strong.map(function (k) { return "JD 强外包词命中：「" + k + "」"; }) };
     }
 
-    // 5. 黄标归集：匿名公司、公司名弱信号、JD 弱信号——同色合并理由
+    // 5. 黄标归集：匿名公司、猎头渠道、公司名弱信号、JD 弱信号——同色合并理由
     const yellowReasons = [];
     if (norm.charAt(0) === "某" && norm.length >= 2) {
       yellowReasons.push("匿名公司（以「某」开头），无法识别主体");
+    }
+    if ((input.recruiterText || "").indexOf("猎头") > -1) {
+      yellowReasons.push("猎头渠道会话，岗位归属取决于甲方");
     }
     const cnWeak = (OON.companyWeakTokens || []).find(function (t) { return norm.indexOf(t) > -1; });
     if (cnWeak) {

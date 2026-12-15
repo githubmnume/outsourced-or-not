@@ -75,7 +75,15 @@ test("normalizeCompany 剥完短于 4 字就停止：神州信息不失配", () 
   assert.match(r.reasons.join(""), /神州信息/);
 });
 
-test("手动改判优先级最高，压过公司库", () => {
+test("猎头渠道会话标黄（chat 场景），库内厂商优先", () => {
+  const r = J({ companyName: "拓邦咨询", recruiterText: "拓邦咨询 猎头顾问" });
+  assert.equal(r.state, "yellow");
+  assert.match(r.reasons.join(""), /猎头/);
+  const r2 = J({ companyName: "神州信息", recruiterText: "神州信息 HR" });
+  assert.equal(r2.state, "red");
+});
+
+test("overrides 兼容对象与字符串两种格式", () => {
   const r = J({ companyId: "xyz123", companyName: "中软国际", overrides: { "c:xyz123": "green" } });
   assert.equal(r.state, "green");
   assert.equal(r.manual, true);

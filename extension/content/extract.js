@@ -99,6 +99,25 @@ OON.extract = (function () {
     };
   };
 
+  // 沟通页会话项：.name-box 内 SPAN 顺序固定为 [招聘者名, 公司名, 角色]
+  // 公司无链接 → 改判主键走归一化公司名；角色含「猎头」→ 黄标信号
+  OON.extractChatCard = function (li) {
+    const nb = li.querySelector(".name-box");
+    if (!nb) return null;
+    const spans = nb.querySelectorAll("span");
+    const recruiter = spans[0] ? spans[0].textContent.trim() : "";
+    const company = spans[1] ? spans[1].textContent.trim() : "";
+    const role = spans[2] ? spans[2].textContent.trim() : "";
+    if (!company) return null;
+    return {
+      title: "",
+      company: company,
+      companyId: "",
+      recruiterText: company + " " + role,
+      anchor: null
+    };
+  };
+
   // 独立详情页：公司名优先取 /gongsi/ 链接文本，回退 .company-info 且不得等于职位名
   // 存在性路由：.job-sec-text 只有独立详情页才有（jobs 详情面板用 p.desc）
   OON.extractDetailPage = function () {
@@ -133,6 +152,7 @@ OON.extract = (function () {
 
   return {
     extractCard: OON.extractCard,
+    extractChatCard: OON.extractChatCard,
     extractJobsDetail: OON.extractJobsDetail,
     extractDetailPage: OON.extractDetailPage
   };

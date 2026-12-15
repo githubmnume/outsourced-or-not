@@ -45,6 +45,8 @@ OON.inject = (function () {
       ".oon-pop-item.oon-cur{background:#f0fbfa;color:#22283a;font-weight:600}",
       ".oon-pop-item.oon-cur::after{content:'✓';margin-left:auto;color:#00bebc;font-size:12px}",
       "body.oon-off .oon-badge-wrap{display:none!important}",
+      ".oon-tagged{position:relative}",
+      ".oon-tagged .oon-chat-badge{position:absolute;top:10px;right:44px;margin-left:0;z-index:5}",
       "mark.oon-kw{background:#ffe58f;color:inherit;padding:0 1px;border-radius:2px}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(style);

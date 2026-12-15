@@ -47,17 +47,24 @@ OON.main = (function () {
     const cards = document.querySelectorAll(sc.card);
     cards.forEach(function (cardEl) {
       if (cardEl.dataset.oonDone) return;
-      const data = OON.extract.extractCard(scenarioId, cardEl);
+      const data = scenarioId === "chatList"
+        ? OON.extract.extractChatCard(cardEl)
+        : OON.extract.extractCard(scenarioId, cardEl);
       if (!data || (!data.title && !data.company)) return;
       if (!data.company) { OON.main.stats.skip += 1; return; }
       const key = companyKeyOf(data);
       const result = OON.judge({
         companyId: data.companyId, companyName: data.company,
         jobTitle: data.title, jdText: "",
+        recruiterText: data.recruiterText || "",
         overrides: OON.main.overrides, strict: OON.main.strict
       });
       count(result);
       OON.inject.tagCard(cardEl, data.anchor, result, key, data.company);
+      if (scenarioId === "chatList") {
+        const w = cardEl.querySelector(".oon-badge-wrap");
+        if (w) w.classList.add("oon-chat-badge");
+      }
       const cardBadge = cardEl.querySelector(".oon-badge");
       if (cardBadge) cardBadge.dataset.jobTitle = data.title || "";
     });
@@ -125,6 +132,7 @@ OON.main = (function () {
     tagList("jobsList");
     tagJobsDetail();
     tagList("ucList");
+    tagList("chatList");
     tagDetailPage();
     flushStats();
   }
