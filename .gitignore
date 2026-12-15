@@ -6,6 +6,7 @@ agent-tools/
 
 # 个人数据快照：含真实登录页内容（简历、账号信息），严禁入库
 test/fixtures/*.html
+test/fixtures/*.json
 
 # 构建产物（cat 命令可再生）
 test/fixtures/oon-bundle.js
